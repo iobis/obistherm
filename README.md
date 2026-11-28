@@ -10,6 +10,9 @@
 
 The dataset structure is described in [this document](https://github.com/iobis/obistherm/blob/main/structure.md). Check the [release notes](https://github.com/iobis/obistherm/blob/main/RELEASE.md) for more information about the current version.
 
+> [!IMPORTANT]
+> The current version of `obistherm` is based on the June 2026 data export and will be updated monthly following the publication of the paper describing it, which is scheduled for November 2026. Accordingly, new versions will be released starting in December 2026.
+
 ## Temperature sources
 
 At this moment, the dataset include temperature information from four sources:
