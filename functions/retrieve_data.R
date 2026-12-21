@@ -66,7 +66,7 @@ retrieve_data <- function(datasource = NULL, scientificname = NULL, taxonid = NU
         spatial_query <- glue::glue("ST_Intersects(ST_GeomFromWKB(geometry), ST_GeomFromText('{wkt}'))")
     } else if (!is.null(h3)) {
         h3 <- paste0("'", h3, "'", collapse = ", ")
-        spatial_query <- glue::glue("h3_7 in ({h3});")
+        spatial_query <- glue::glue("h3_7 in ({h3})")
     } else {
         spatial_query <- ""
     }
@@ -132,15 +132,15 @@ retrieve_data <- function(datasource = NULL, scientificname = NULL, taxonid = NU
         final_dq <- c(final_dq, spatial_query)
     }
 
-    final_dq <- paste(final_dq, collapse = " and ")
-
     if (!is.null(absence)) {
         if (absence) {
-            final_dq <- paste0(final_dq, " and absence is true")
+            final_dq <- c(final_dq, "absence is true")
         } else {
-            final_dq <- paste0(final_dq, " and absence is not true")
+            final_dq <- c(final_dq, "absence is not true")
         }
     }
+
+    final_dq <- paste(final_dq, collapse = " and ")
 
     query <- glue::glue(
         "

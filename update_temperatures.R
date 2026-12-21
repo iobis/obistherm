@@ -84,6 +84,14 @@ ostia_rep <- cm$open_dataset(
   password = .pwd
 )
 ostia_rep_range <- c(ostia_rep$time$min()$values, ostia_rep$time$max()$values)
+ostia_rep_end_date <- lubridate::as_date(ostia_rep_range[2])
+if (ostia_rep_end_date == lubridate::ceiling_date(ostia_rep_end_date, "month") - lubridate::days(1)) {
+  # REP product ends exactly on the last day of a month: that month is complete
+  ostia_rep_max_month <- lubridate::month(ostia_rep_end_date)
+} else {
+  # Last month is incomplete: the last complete month is the previous one
+  ostia_rep_max_month <- lubridate::month(lubridate::floor_date(ostia_rep_end_date, "month") - lubridate::days(1))
+}
 ostia_rep_range <- lubridate::year(ostia_rep_range[1]):lubridate::year(ostia_rep_range[2])
 ostia_nrt <- cm$open_dataset(
   dataset_id = "METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2",
@@ -116,7 +124,7 @@ glorys1_max_date <- max(ds_sample$time$to_dataframe()[, 1])
 
 # Open OBIS dataset ------
 obis_ds <- get_obis(obis_source = settings$obis_source) |>
-  partition_by_year(skip = T) |>
+  partition_by_year(skip = FALSE) |>
   open_db() |>
   open_done(settings$outfolder_aggregated)
 
@@ -373,8 +381,13 @@ for (yr in seq_along(range_year)) {
         if (sel_year %in% ostia_range) {
 
           if (sel_year %in% ostia_rep_range) {
-            ostia_id <- "METOFFICE-GLO-SST-L4-REP-OBS-SST"
-            ostia_prod <- "REP"
+            if (sel_year == max(ostia_rep_range) && sel_month > ostia_rep_max_month) {
+              ostia_id <- "METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2"
+              ostia_prod <- "NRT"
+            } else {
+              ostia_id <- "METOFFICE-GLO-SST-L4-REP-OBS-SST"
+              ostia_prod <- "REP"
+            }
           } else {
             ostia_id <- "METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2"
             ostia_prod <- "NRT"
@@ -383,6 +396,7 @@ for (yr in seq_along(range_year)) {
 
           if (part == 1) {
             catn("Downloading OSTIA")
+            fs::file_delete(list.files("temp/", pattern = "OSTIA", full.names = T))
             df_ostia <- try(
                 cm$get(
                   dataset_id = ostia_id,
@@ -399,15 +413,27 @@ for (yr in seq_along(range_year)) {
                                            target = c(ifelse(sel_month == 2, 28, 30), 31)),
                               silent = TRUE)
               if (!inherits(df_ostia, "try-error")) {
-                df_ds <- xr$open_mfdataset(unlist(lapply(df_ostia, as.character), recursive = T))
-                df_ds <- df_ds$analysed_sst
-                df_ds <- df_ds$mean(dim = "time", skipna = T)
-                df_ds <- df_ds$to_dataset()
-                df_ds <- df_ds$expand_dims(
-                  time = pd$to_datetime(paste0(sel_year, "-", sprintf("%02d", sel_month), "-01"))
-                )
-                df_ds$to_netcdf(ostia_ds)
-                fs::file_delete(unlist(lapply(df_ostia, as.character), recursive = T))
+                if (file.exists(ostia_ds)) fs::file_delete(ostia_ds)
+                ds_raw <- try(xr$open_mfdataset(unlist(lapply(df_ostia, as.character), recursive = T)))
+                if (!inherits(ds_raw, "try-error")) {
+                  xarray_result <- try({
+                    df_ds <- ds_raw$analysed_sst$mean(dim = "time", skipna = T)$to_dataset()
+                    df_ds <- df_ds$expand_dims(
+                      time = pd$to_datetime(paste0(sel_year, "-", sprintf("%02d", sel_month), "-01"))
+                    )
+                    # synchronous scheduler due to HDF5 problems
+                    df_ds <- df_ds$compute(scheduler = "synchronous")
+                    df_ds$to_netcdf(ostia_ds)
+                  })
+                  try(ds_raw$close(), silent = TRUE)
+                  if (!inherits(xarray_result, "try-error")) {
+                    fs::file_delete(unlist(lapply(df_ostia, as.character), recursive = T))
+                  } else {
+                    df_ostia <- xarray_result
+                  }
+                } else {
+                  df_ostia <- ds_raw
+                }
               }
             }
           }
@@ -452,7 +478,7 @@ for (yr in seq_along(range_year)) {
         )
 
         if (check_invalids) {
-            add_invalid_ids(all_vals[!have_data,])
+            add_invalid_ids(all_vals$`_id`[!have_data], sel_year, sel_month)
         }
 
         all_vals <- all_vals[have_data, ]
@@ -483,6 +509,9 @@ for (yr in seq_along(range_year)) {
                     previous_ds <- read_parquet(file.path(outfolder_final, previous_file))
                     class(previous_ds$flags) <- "list"
                     previous_ds <- dplyr::bind_rows(previous_ds, all_vals)
+                } else {
+                    # No previous file for this year/month, so the new data is the whole file
+                    previous_ds <- all_vals
                 }
                 write_parquet(previous_ds, 
                             file.path(outfolder_final,

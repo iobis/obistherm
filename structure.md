@@ -47,8 +47,8 @@ The dataset is structured as this:
 |decimalLatitude               |double       |Parsed and validated by OBIS                                                             |
 |coordinatePrecision           |string       |Precision of the coordinates                                                             |
 |coordinateUncertaintyInMeters |double       |Uncertainty of the coordinates in meters                                                 |
-|minimumDepthInMeters          |double       |Maximum depth in meters                                                                  |
-|maximumDepthInMeters          |double       |Minimum depth in meters                                                                  |
+|minimumDepthInMeters          |double       |Minimum depth in meters                                                                  |
+|maximumDepthInMeters          |double       |Maximum depth in meters                                                                  |
 |absence                       |bool         |If TRUE, is an absence                                                                   |
 |flags                         |list<element |OBIS QC flags                                                                            |
 |month                         |int32        |Month                                                                                    |

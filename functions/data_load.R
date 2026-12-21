@@ -47,16 +47,17 @@ load_data_year <- function(sel_year, obis_filt, outfolder = NULL) {
 #'
 #' @param obis_sel data.frame or Arrow dataset
 #' @param sel_month target month
+#' @param sel_year target year
 #'
 #' @return filtered data
 #' @export
-#' 
+#'
 #' @examples
 #' \dontrun{
-#' filter_data_month(obis_df, 1)
+#' filter_data_month(obis_df, 1, 2010)
 #' }
 #'
-filter_data_month <- function(obis_sel, sel_month) {
+filter_data_month <- function(obis_sel, sel_month, sel_year) {
     
     if (nrow(obis_sel) > 0) {
       obis_sel_month <- obis_sel %>%

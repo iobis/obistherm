@@ -77,3 +77,5 @@ web/node_modules/
 
 TODOS
 _checks.R
+_update_zenodo_json.R
+obistherm_datacite.xml

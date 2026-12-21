@@ -68,6 +68,7 @@ get_obis <- function(obis_source = NULL) {
     comm <- paste0("aws s3 sync --no-sign-request s3://obis-open-data/occurrence/ ", f)
     system(comm)
 
+    fs::dir_create("data")
     writeLines(paste("obis_data dataset downloaded on", format(Sys.time()), "using the command", comm,
                     "\n\nCite as: Ocean Biodiversity Information System (OBIS) (25 March 2025) OBIS Occurrence Data. Intergovernmental Oceanographic Commission of UNESCO. https://doi.org/10.25607/obis.occurrence.b89117cd."),
             "data/obis-download.txt")
@@ -125,9 +126,9 @@ partition_by_year <- function(obis_source, min_year = 1982, skip = FALSE) {
             interpreted.coordinatePrecision as coordinatePrecision, interpreted.coordinateUncertaintyInMeters as coordinateUncertaintyInMeters,
             interpreted.minimumDepthInMeters as minimumDepthInMeters, interpreted.maximumDepthInMeters as maximumDepthInMeters,
             dropped, absence, flags
-        FROM read_parquet('/Volumes/OBIS2/data/obis_data/*.parquet')
+        FROM read_parquet('", file.path(obis_source, "*.parquet"), "')
         WHERE dropped IS NOT TRUE AND date_year >= ", min_year, "
-    ) TO '/Volumes/OBIS2/data/obis_partitioned'
+    ) TO '", f, "'
     (FORMAT parquet, PARTITION_BY (date_year));
     "))
 

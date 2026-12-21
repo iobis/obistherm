@@ -82,8 +82,10 @@ ostia_rep <- cm$open_dataset(
 ostia_rep_range <- c(ostia_rep$time$min()$values, ostia_rep$time$max()$values)
 ostia_rep_end_date <- lubridate::as_date(ostia_rep_range[2])
 if (ostia_rep_end_date == lubridate::ceiling_date(ostia_rep_end_date, "month") - lubridate::days(1)) {
-  lubridate::floor_date(ostia_rep_end_date, "month")
+  # REP product ends exactly on the last day of a month: that month is complete
+  ostia_rep_max_month <- lubridate::month(ostia_rep_end_date)
 } else {
+  # Last month is incomplete: the last complete month is the previous one
   ostia_rep_max_month <- lubridate::month(lubridate::floor_date(ostia_rep_end_date, "month") - lubridate::days(1))
 }
 ostia_rep_range <- lubridate::year(ostia_rep_range[1]):lubridate::year(ostia_rep_range[2])
@@ -181,7 +183,7 @@ for (yr in seq_along(range_year)) {
     }
 
     # Load data for month
-    obis_sel_month_total <- filter_data_month(obis_sel, sel_month)
+    obis_sel_month_total <- filter_data_month(obis_sel, sel_month, sel_year)
     catn(nrow(obis_sel_month_total), "total points for this month.")
 
     if (st$exists(st_cod) && !any(grepl("done", st$get(as.character(st_cod))))) {
