@@ -11,7 +11,7 @@
 The dataset structure is described in [this document](https://github.com/iobis/obistherm/blob/main/structure.md). Check the [release notes](https://github.com/iobis/obistherm/blob/main/RELEASE.md) for more information about the current version.
 
 > [!IMPORTANT]
-> The current version of `obistherm` is based on the June 2026 data export and will be updated monthly following the publication of the paper describing it, which is scheduled for November 2026. Accordingly, new versions will be released starting in December 2026.
+> The current version of `obistherm` is based on the June 2026 data export and will be updated monthly following the publication of the paper describing it, which happened in November 2026. **However, due to changes in NOAA's offer of some datasets, we are postponing the launch of the new version to January 2027.**
 
 ## Temperature sources
 
